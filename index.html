@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Góc nhỏ cháu bà Khánh 🌸</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+    <style>
+        body { background-color: #fff0f3; font-family: 'Quicksand', sans-serif; margin: 0; display: flex; height: 100vh; }
+        .sidebar { width: 300px; background: white; padding: 40px; box-shadow: 2px 0 15px rgba(0,0,0,0.05); }
+        .main-board { flex: 1; padding: 40px; overflow-y: auto; display: flex; flex-direction: column; align-items: center; }
+        .input-card { background: white; padding: 25px; border-radius: 25px; width: 100%; max-width: 600px; box-shadow: 0 10px 20px rgba(255,182,193,0.3); border: 2px solid #ffdde1; }
+        textarea { width: 100%; height: 100px; border: none; font-size: 16px; outline: none; margin-bottom: 15px; resize: none; }
+        .btn-row { display: flex; gap: 10px; align-items: center; }
+        .btn-pink { background: #ff758c; color: white; border: none; padding: 12px 25px; border-radius: 15px; cursor: pointer; font-weight: bold; }
+        .note-card { background: white; width: 100%; max-width: 600px; padding: 25px; border-radius: 20px; margin-top: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); border-left: 5px solid #ff758c; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h1 style="color: #ff758c;">Góc nhỏ cháu bà Khánh 🌸</h1>
+        <p>Số bài viết: <span id="count">0</span></p>
+    </div>
+    <main class="main-board">
+        <div class="input-card">
+            <textarea id="noteInput" placeholder="Hôm nay có gì vui không?"></textarea>
+            <div class="btn-row">
+                <input type="file" id="imageInput" accept="image/*">
+                <button class="btn-pink" id="submitBtn" onclick="publishNote()">Gửi lên bảng 🚀</button>
+            </div>
+        </div>
+        <div id="notesTimeline" style="width: 100%; max-width: 600px;"></div>
+    </main>
+
+    <script>
+        // 🛑 DÁN MÃ FIREBASE CỦA BẠN VÀO ĐÂY 🛑
+       // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyDQMh2aDPoTqNtS9d7kUsBOKr-VbEVyCDc",
+  authDomain: "goc-cua-minh.firebaseapp.com",
+  databaseURL: "https://goc-cua-minh-default-rtdb.firebaseio.com",
+  projectId: "goc-cua-minh",
+  storageBucket: "goc-cua-minh.firebasestorage.app",
+  messagingSenderId: "1063867130071",
+  appId: "1:1063867130071:web:18b868bca68344dcbb1092",
+  measurementId: "G-QKN3WGJN4L"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+        
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const storage = firebase.storage();
+
+        async function publishNote() {
+            const text = document.getElementById('noteInput').value;
+            const file = document.getElementById('imageInput').files[0];
+            const btn = document.getElementById('submitBtn');
+            if (!text && !file) return;
+
+            btn.disabled = true; btn.innerText = "Đang gửi...";
+            try {
+                let url = '';
+                if (file) {
+                    const snap = await storage.ref('anh/' + Date.now()).put(file);
+                    url = await snap.ref.getDownloadURL();
+                }
+                await db.ref('nhatky_group').push({ text, image: url, timestamp: firebase.database.ServerValue.TIMESTAMP });
+                document.getElementById('noteInput').value = '';
+                document.getElementById('imageInput').value = '';
+            } catch(e) { alert("Lỗi: " + e.message); }
+            btn.disabled = false; btn.innerText = "Gửi lên bảng 🚀";
+        }
+
+        db.ref('nhatky_group').orderByChild('timestamp').on('child_added', (s) => {
+            const d = s.val();
+            const div = document.createElement('div');
+            div.className = 'note-card';
+            div.innerHTML = `<p>${d.text}</p> ${d.image ? `<img src="${d.image}" style="width:100%; border-radius:10px;">` : ''}`;
+            document.getElementById('notesTimeline').prepend(div);
+            document.getElementById('count').innerText = parseInt(document.getElementById('count').innerText || 0) + 1;
+        });
+    </script>
+</body>
+</html>
